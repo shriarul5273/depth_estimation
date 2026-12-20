@@ -15,7 +15,7 @@
 
 ---
 
-`depth_estimation` is a unified model framework for monocular and stereo depth estimation. It provides one consistent API across **15 model families and 40 variants**, so you can swap models, compare them, fine-tune them, and prepare them for deployment without rewriting your pipeline.
+`depth_estimation` is a unified model framework for monocular and stereo depth estimation. It provides one consistent API across **16 model families and 43 variants**, so you can swap models, compare them, fine-tune them, and prepare them for deployment without rewriting your pipeline.
 
 It covers the workflow end-to-end: run inference with one line, process video, visualize results, evaluate standard benchmarks, fine-tune on custom depth data, optimize models, and export them to ONNX.
 
@@ -111,7 +111,7 @@ Export verification checks ONNX output against PyTorch, quantization verifies ac
 
 ## Supported Models
 
-15 model families · 40 variants — see [docs/models.md](https://github.com/shriarul5273/depth_estimation/blob/main/docs/models.md) for the full list.
+16 model families · 43 variants — see [docs/models.md](https://github.com/shriarul5273/depth_estimation/blob/main/docs/models.md) for the full list.
 
 All models support inference and CLI. The Trainable column indicates fine-tuning support via `DepthTrainer`.
 
@@ -132,6 +132,7 @@ All models support inference and CLI. The Trainable column indicates fine-tuning
 | OmniVGGT | vitl | Metric | ✅ |
 | VGGT | standard / commercial | Metric | ✅ |
 | S2M2 (stereo) | s / m / l / xl | Relative (disparity); metric via `infer()` | ✅ |
+| StereoViT (stereo) | m / l / l-bench | Relative (disparity); metric via `infer()` | ✅ |
 
 ---
 

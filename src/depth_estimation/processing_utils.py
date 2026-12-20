@@ -53,7 +53,10 @@ class DepthProcessor:
         # False — confirmed they crash on a non-square resize (their HF
         # backbone hardcodes a square patch grid internally).
         self.keep_aspect_ratio = getattr(config, "keep_aspect_ratio", True)
-        # Stereo models (S2M2) take a rectified (left, right) pair per sample
+        # Fixed (H, W) resize, ignoring aspect ratio, for models evaluated at
+        # one non-square training resolution (StereoViT). None for the rest.
+        self.input_shape = getattr(config, "input_shape", None)
+        # Stereo models (S2M2, StereoViT) take a rectified (left, right) pair per sample
         # instead of a single image; see preprocess().
         self.is_stereo = getattr(config, "is_stereo", False) is True
         self._model_type = getattr(config, "model_type", "base")
@@ -266,7 +269,9 @@ class DepthProcessor:
         h, w = image_rgb.shape[:2]
         target = self.input_size
 
-        if self.keep_aspect_ratio:
+        if self.input_shape is not None:
+            new_h, new_w = self.input_shape
+        elif self.keep_aspect_ratio:
             # Compute scale so shorter side >= target
             scale = target / min(h, w)
             new_h = int(h * scale)

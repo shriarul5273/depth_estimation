@@ -1,6 +1,6 @@
 # Supported Models
 
-15 model families · 40 variants
+16 model families · 43 variants
 
 **Column key:**
 - **Inference** — `model.predict()` / `pipeline()` / CLI predict
@@ -202,6 +202,54 @@ rectified pairs, `config.refine_iter` sets the number of refinement steps
 Stereo video, Middlebury / KITTI 2015 evaluation, fine-tuning, ONNX export
 and quantization are covered in the [stereo guide](stereo.md).
 
+## StereoViT (Stereo)
+
+StereoViT (2026) is a **stereo** model built from plain vision transformers: a
+Depth Anything V2 encoder shared by both views, a cross-view decoder whose
+global pass matches along image rows, and a disparity classification head. It
+predicts the left view's disparity only, with no occlusion or confidence maps.
+The network is ported into a single self-contained file. In float32 its
+disparity matches the reference implementation to about 0.0002 px on average.
+
+| Variant ID | Encoder | Params | Runs at (H×W) | Source | Inference | CLI | Trainable |
+|---|---|---|---|---|:---:|:---:|:---:|
+| `stereovit-m` | ViT-B | 176M | 952×1680 | `Kristen-Z/StereoViT` | ✅ | ✅ | ✅ |
+| `stereovit-l` | ViT-L | 474M | 952×1680 | `Kristen-Z/StereoViT` | ✅ | ✅ | ✅ |
+| `stereovit-l-bench` | ViT-L | 474M | 1456×2520 | `Kristen-Z/StereoViT` | ✅ | ✅ | ✅ |
+
+`stereovit-m` and `stereovit-l` are trained on synthetic data only.
+`stereovit-l-bench` is `stereovit-l` fine-tuned on real data (Middlebury,
+KITTI, ...) for the stereo leaderboards, so don't use it to report zero-shot
+results on those datasets.
+
+Code and weights are released under **CC BY-NC 4.0** (non-commercial use only).
+
+```python
+from depth_estimation import pipeline
+
+pipe = pipeline("depth-estimation", model="stereovit-l")
+result = pipe(("left.png", "right.png"))   # DepthOutput, relative depth
+
+out = pipe.model.infer("left.png", "right.png",
+                       focal_length_px=1000.0, baseline=0.12)  # your rig's values
+out["disparity"]    # (H, W) pixels of the input images
+out["depth"]        # baseline * f / (disparity + doffs), inf where <= 0
+```
+
+As upstream does for all its reported results, the pipeline and `infer()`
+resize every pair to the model's training shape (`config.input_shape`),
+ignoring aspect ratio, and scale the disparity back to the input images.
+`infer(size="native")` or `infer(size=(H, W))` runs at another resolution, and
+`infer(gray=True)` runs on grayscale views, which upstream found more stable on
+some real cameras. For the pipeline, set `pipe.processor.input_shape`.
+
+`config.precision` defaults to bfloat16 autocast on CUDA. Upstream instead
+casts the weights to bfloat16; `quantize_model(model, "bfloat16")` does the
+same and halves the memory the weights take.
+
+Stereo video, evaluation, fine-tuning, ONNX export and quantization are covered
+in the [stereo guide](stereo.md).
+
 ---
 
 ## Citations
@@ -223,3 +271,4 @@ and quantization are covered in the [stereo guide](stereo.md).
 | **VGGT** | [github.com/facebookresearch/vggt](https://github.com/facebookresearch/vggt) |
 | **OmniVGGT** | [github.com/Livioni/OmniVGGT](https://github.com/Livioni/OmniVGGT) |
 | **S2M2** | [github.com/junhong-3dv/s2m2](https://github.com/junhong-3dv/s2m2) |
+| **StereoViT** | [github.com/cvg/stereovit](https://github.com/cvg/stereovit) |

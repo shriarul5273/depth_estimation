@@ -27,6 +27,7 @@ class TestModelRegistry:
             "vggt",
             "omnivggt",
             "s2m2",
+            "stereovit",
         ]
         for t in expected_types:
             assert t in types, f"{t} not registered"
@@ -83,6 +84,10 @@ class TestModelRegistry:
             "s2m2-m",
             "s2m2-l",
             "s2m2-xl",
+            # stereovit (3 variants, stereo)
+            "stereovit-m",
+            "stereovit-l",
+            "stereovit-l-bench",
         ]
         for v in expected:
             assert v in variants, f"{v} not registered"
@@ -115,6 +120,7 @@ class TestModelRegistry:
         )
         assert MODEL_REGISTRY.resolve_model_type("marigold-dc") == "marigold-dc"
         assert MODEL_REGISTRY.resolve_model_type("s2m2-xl") == "s2m2"
+        assert MODEL_REGISTRY.resolve_model_type("stereovit-l-bench") == "stereovit"
 
     def test_resolve_unknown(self):
         with pytest.raises(ValueError, match="Unknown model identifier"):
@@ -145,6 +151,8 @@ class TestAutoDepthModel:
             ("omnivggt", "OmniVGGTModel"),
             ("s2m2-s", "S2M2Model"),
             ("s2m2-xl", "S2M2Model"),
+            ("stereovit-m", "StereoViTModel"),
+            ("stereovit-l-bench", "StereoViTModel"),
         ],
     )
     def test_resolves_correct_class(self, variant_id, expected_class):
@@ -184,6 +192,8 @@ class TestAutoProcessor:
             "omnivggt",
             "s2m2-s",
             "s2m2-xl",
+            "stereovit-m",
+            "stereovit-l-bench",
         ],
     )
     def test_returns_processor(self, variant_id):
@@ -196,6 +206,12 @@ class TestAutoProcessor:
         assert processor.is_stereo
         assert processor.patch_size == 32
         assert processor.mean == processor.std == [0.5, 0.5, 0.5]
+
+    def test_stereovit_processor_uses_training_shape(self):
+        processor = AutoProcessor.from_pretrained("stereovit-l-bench")
+        assert processor.is_stereo
+        assert processor.input_shape == [1456, 2520]
+        assert processor.mean == [0.485, 0.456, 0.406]
 
     def test_cannot_instantiate(self):
         with pytest.raises(RuntimeError):

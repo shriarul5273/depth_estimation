@@ -32,6 +32,9 @@ from depth_estimation.models.s2m2.configuration_s2m2 import (
     S2M2Config,
     _S2M2_VARIANT_MAP,
 )
+from depth_estimation.models.stereovit.configuration_stereovit import (
+    StereoViTConfig,
+)
 from depth_estimation.models.pixel_perfect_depth.configuration_ppd import (
     PixelPerfectDepthConfig,
 )
@@ -287,6 +290,41 @@ class TestS2M2Config:
         config = S2M2Config.from_variant("s2m2-l")
         restored = S2M2Config.from_dict(config.to_dict())
         assert restored == config
+
+
+class TestStereoViTConfig:
+    def test_defaults(self):
+        config = StereoViTConfig()
+        assert config.model_type == "stereovit"
+        assert config.is_stereo is True
+        assert config.is_metric is False
+        assert config.input_shape is None
+        assert config.mean == [0.485, 0.456, 0.406]
+
+    @pytest.mark.parametrize(
+        "variant_id,backbone,decoder_dim,input_shape",
+        [
+            ("stereovit-m", "vitb", 384, [952, 1680]),
+            ("stereovit-l", "vitl", 512, [952, 1680]),
+            ("stereovit-l-bench", "vitl", 512, [1456, 2520]),
+        ],
+    )
+    def test_from_variant(self, variant_id, backbone, decoder_dim, input_shape):
+        config = StereoViTConfig.from_variant(variant_id)
+        assert config.backbone == backbone
+        assert config.decoder_dim == decoder_dim
+        assert config.input_shape == input_shape
+        assert config.input_size == input_shape[0]
+        assert all(side % config.patch_size == 0 for side in input_shape)
+        assert config.hub_filename == f"{variant_id}/model.safetensors"
+
+    def test_unknown_variant(self):
+        with pytest.raises(ValueError, match="Unknown StereoViT variant"):
+            StereoViTConfig.from_variant("stereovit-s")
+
+    def test_roundtrip(self):
+        config = StereoViTConfig.from_variant("stereovit-l")
+        assert StereoViTConfig.from_dict(config.to_dict()) == config
 
 
 class TestPixelPerfectDepthConfig:

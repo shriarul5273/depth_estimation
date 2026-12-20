@@ -47,11 +47,11 @@ Known limitations:
       regardless of ``opset_version``. Upgrade torch if you hit this.
       ``depth-anything-v2`` and ``depth-pro`` are unaffected (they use an
       older manual-attention implementation).
-    - Stereo models (``s2m2-*``, ``config.is_stereo``) export with two
+    - Stereo models (``s2m2-*``, ``stereovit-*``, ``config.is_stereo``) export with two
       inputs, ``left`` and ``right`` (each ``(B, 3, H, W)``, normalised like
       the processor does), and output ``depth`` = left-view disparity
       ``(B, H, W)``. ``dynamic_spatial`` is not supported for them: padding,
-      positional encodings and the cost volume are sized from the traced
+      positional encodings and matching are sized from the traced
       resolution, so export one graph per input size (as upstream does).
 """
 
@@ -158,9 +158,9 @@ def export_onnx(
         raise ValueError(
             f"dynamic_spatial is not supported for stereo model "
             f"{type(model).__name__}: its padding, positional encodings and "
-            "cost volume are sized from the traced resolution. Export one "
-            "graph per input size instead (input_size must be a multiple "
-            "of 32)."
+            "matching are sized from the traced resolution. Export one graph "
+            "per input size instead (input_size should be a multiple of "
+            f"{model.config.patch_size})."
         )
 
     output_path = Path(output_path)
@@ -171,7 +171,7 @@ def export_onnx(
     # onnx_compatible_mode flag that swaps out ops with no ONNX symbolic
     # mapping at the current opset (e.g. antialiased bicubic/bilinear
     # resize — aten::_upsample_{bicubic,bilinear}2d_aa) for an exportable
-    # equivalent; S2M2 uses it to trace without autocast. Harmless no-op
+    # equivalent; the stereo models use it to trace without autocast. Harmless no-op
     # for every model that doesn't define it. Restored afterwards so the
     # PyTorch model keeps its normal behaviour once the export is done.
     has_mode = hasattr(model, "onnx_compatible_mode")

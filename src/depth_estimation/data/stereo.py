@@ -562,7 +562,11 @@ class StereoColorJitter:
 
 
 class StereoNormalize:
-    """Normalise each view with the model's mean/std (S2M2: 0.5 / 0.5)."""
+    """Normalise each view with the model's mean/std.
+
+    The defaults are S2M2's (0.5 / 0.5). StereoViT uses ImageNet statistics:
+    pass ``model.config.mean`` and ``model.config.std``.
+    """
 
     def __init__(
         self,
@@ -589,8 +593,9 @@ def get_stereo_train_transforms(
     """Training pipeline for stereo fine-tuning.
 
     Random scale → random crop → colour jitter → normalise. Use crop sides
-    that are multiples of 32 for S2M2. ``mean``/``std`` default to S2M2's
-    ``[-1, 1]`` normalisation.
+    that are multiples of ``model.config.patch_size`` (32 for S2M2, 56 for
+    StereoViT). ``mean``/``std`` default to S2M2's ``[-1, 1]`` normalisation;
+    for other models pass ``model.config.mean`` and ``model.config.std``.
     """
     return Compose(
         [
@@ -610,7 +615,8 @@ def get_stereo_val_transforms(
     """Validation pipeline: optional centre crop, then normalise.
 
     Without ``crop_size`` samples keep their native size, so use
-    ``batch_size=1`` when their sizes differ (e.g. Middlebury).
+    ``batch_size=1`` when their sizes differ (e.g. Middlebury). ``mean``/``std``
+    as in :func:`get_stereo_train_transforms`.
     """
     steps = [StereoCenterCrop(crop_size)] if crop_size is not None else []
     return Compose(steps + [StereoNormalize(mean, std)])

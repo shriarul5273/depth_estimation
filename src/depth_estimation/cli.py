@@ -493,7 +493,7 @@ _DATASET_CHOICES = [
     "kitti_eigen",
     "kitti",
     "diode",
-    # stereo (for stereo models such as s2m2-*)
+    # stereo (for stereo models: s2m2-*, stereovit-*)
     "middlebury_2014",
     "middlebury",
     "kitti_2015",
@@ -529,7 +529,7 @@ def _run_evaluate(args: argparse.Namespace) -> None:
     # ── Compare mode ──────────────────────────────────────────────────────────
     if args.compare:
         default_models = (
-            ["s2m2-s", "s2m2-m", "s2m2-l", "s2m2-xl"]
+            ["s2m2-s", "s2m2-m", "s2m2-l", "s2m2-xl", "stereovit-m", "stereovit-l"]
             if dataset in _STEREO_DATASETS
             else _COMPARE_MODELS
         )
