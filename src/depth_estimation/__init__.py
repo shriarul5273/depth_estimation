@@ -28,6 +28,7 @@ from .models import moge
 from .models import omnivggt
 from .models import vggt
 from .models import s2m2
+from .models import stereovit
 
 
 def load_dataset(

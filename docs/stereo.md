@@ -1,13 +1,22 @@
-# Stereo Models (S2M2)
+# Stereo Models (S2M2, StereoViT)
 
 Stereo models take a rectified **left/right image pair** and predict the left
 view's **disparity**, the horizontal pixel shift of each point between the
 two views. Disparity is inverse depth: with the rectified focal length `f`
 (pixels) and baseline `B`, `depth = B * f / disparity`.
 
-The library's stereo model is [S2M2](models.md#s2m2-stereo) (`s2m2-s`, `-m`,
-`-l`, `-xl`). Everything that works for monocular models also works for it,
-with a pair wherever a single image would go:
+The library's stereo models are [S2M2](models.md#s2m2-stereo) (`s2m2-s`, `-m`,
+`-l`, `-xl`) and [StereoViT](models.md#stereovit-stereo) (`stereovit-m`, `-l`,
+`-l-bench`). Everything that works for monocular models also works for them,
+with a pair wherever a single image would go. The examples below use S2M2;
+StereoViT variants work in its place, with the differences listed here:
+
+| | S2M2 | StereoViT |
+|---|---|---|
+| `infer()` runs at | native resolution | the training shape, `config.input_shape` (change with `size=`) |
+| `infer()` returns | disparity, depth, occlusion, confidence | disparity, depth |
+| Input normalisation | `[-1, 1]` | ImageNet mean / std |
+| Input sides, ideally a multiple of | 32 | 56 |
 
 | Feature | Stereo usage |
 |---|---|
@@ -30,7 +39,7 @@ pipe = pipeline("depth-estimation", model="s2m2-l")
 result = pipe(("left.png", "right.png"))           # one pair
 results = pipe([("l1.png", "r1.png"), ("l2.png", "r2.png")], batch_size=2)
 
-# Native resolution, metric depth, occlusion and confidence
+# Native resolution, metric depth, occlusion and confidence (S2M2 only)
 out = pipe.model.infer("left.png", "right.png",
                        focal_length_px=1000.0, baseline=0.12, doffs=0.0)
 out["disparity"], out["depth"], out["occlusion"], out["confidence"]
@@ -100,8 +109,8 @@ mine = load_dataset("stereo_folder", left_dir="L", right_dir="R", disparity_dir=
 ## Evaluation
 
 `evaluate()` and `compare()` detect stereo models and stereo datasets. Each
-pair runs at its native resolution through `model.infer()`, and disparity is
-scored directly in pixels (no alignment):
+pair goes through `model.infer()`, and disparity is scored at native resolution
+directly in pixels (no alignment):
 
 | Metric | Definition (over valid pixels) |
 |---|---|
@@ -123,8 +132,17 @@ depth-estimate evaluate -m s2m2-l -d middlebury --resolution Q --occlusion noc
 depth-estimate evaluate -d kitti_2015 --dataset-root /data/kitti2015 --compare
 ```
 
-Reference result: `s2m2-l` on Middlebury 2014 Q (all pixels, 15 scenes) gives
-EPE 0.42 px, bad-2 2.5 %, D1 1.7 %.
+Reference results on Middlebury 2014 Q (all pixels, 15 scenes):
+
+| Model | EPE | bad-2 | D1 |
+|---|---|---|---|
+| `s2m2-l` | 0.42 px | 2.5 % | 1.7 % |
+| `stereovit-m` | 0.37 px | 2.1 % | 1.5 % |
+| `stereovit-l` | 0.33 px | 1.9 % | 1.3 % |
+
+`evaluate()` pools all pixels, while the StereoViT paper averages per image.
+Averaged that way, these runs give bad-2 2.05 % (M) and 1.81 % (L), against the
+published 2.05 % and 1.82 %.
 
 ---
 
@@ -157,15 +175,21 @@ DepthTrainer(model, args, train_dataset=train, eval_dataset=val).train()
   rescales with the width), random crop, colour jitter (shared by both views,
   or independent with probability 0.2), and normalisation to S2M2's `[-1, 1]`.
   There is no horizontal flip, because it would swap the roles of the cameras.
-  Use crop sides that are multiples of 32.
+  Use crop sides that are multiples of 32 (56 for StereoViT).
+- The transforms default to S2M2's normalisation. **For StereoViT, pass the
+  model's own** to both the train and the validation transforms:
+  `get_stereo_train_transforms(crop_size=(336, 672), mean=model.config.mean,
+  std=model.config.std)`.
 - Validation sets with mixed image sizes (Middlebury) need `batch_size=1`,
   or pass `crop_size` to `get_stereo_val_transforms`.
 - For `freeze_backbone()` / `get_parameter_groups()`, the backbone is
   S2M2's feature-matching network (CNN encoder, U-Net feature pyramid,
   multi-resolution transformer). The refiners and upsampling heads are the
   decoder. `unfreeze_top_k_backbone_layers(k)` unfreezes the last `k` stages.
-- In training mode S2M2 follows the trainer's `mixed_precision` setting
-  instead of its inference default of float16 on CUDA.
+  StereoViT's backbone is its ViT encoder, and `k` counts transformer blocks.
+- In training mode both models follow the trainer's `mixed_precision` setting
+  instead of their inference default (float16 for S2M2, bfloat16 for StereoViT,
+  on CUDA).
 - S2M2-S at 256×512 crops, batch 2 with mixed precision, peaks at ~3.3 GB.
 
 ---
@@ -178,11 +202,11 @@ model.export_onnx("s2m2_l_512.onnx", input_size=512, verify=True)
 ```
 
 The graph has two inputs, `left` and `right`, each `(B, 3, H, W)` normalised
-to `[-1, 1]`, and one output `depth` = left-view disparity `(B, H, W)`. The
+to `[-1, 1]` (S2M2) or with ImageNet statistics (StereoViT), and one output `depth` = left-view disparity `(B, H, W)`. The
 batch axis is dynamic. `dynamic_spatial` is rejected because padding,
-positional encodings and the cost volume are sized at trace time, so export
-one graph per resolution (as upstream does). Export traces in float32 even
-when the model runs in float16 on CUDA, and restores that afterwards.
+positional encodings and matching are sized at trace time, so export one graph
+per resolution. Export traces in float32 even when the model runs in reduced
+precision on CUDA, and restores that afterwards.
 
 ---
 

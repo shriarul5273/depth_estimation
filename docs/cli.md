@@ -78,7 +78,7 @@ depth-estimate predict SOURCE --model MODEL [OPTIONS]
 | `--format` | No | Output format: `png` (default), `npy`, or `both`. |
 | `--colormap` | No | Matplotlib colormap name (default: `Spectral_r`). |
 | `--batch-size` | No | Number of images to process per forward pass (default: `1`). |
-| `--right` | No | Right image or video of a rectified stereo pair, for stereo models (`s2m2-*`), which then treat `SOURCE` as the left one. |
+| `--right` | No | Right image or video of a rectified stereo pair, for stereo models (`s2m2-*`, `stereovit-*`), which then treat `SOURCE` as the left one. |
 | `--stereo-layout` | No | `sbs` or `tab`: `SOURCE` is one image or video holding both views side by side or top and bottom. Stereo models need `--right` or this. |
 
 #### Output formats
@@ -142,7 +142,7 @@ depth-anything-v2-vitb                depth-anything-v2         relative  vitb
 zoedepth                              zoedepth                  metric    zoedepth-nyu-kitti
 ...
 
-40 variants across 15 model families.
+43 variants across 16 model families.
 ```
 
 ---
@@ -201,7 +201,7 @@ depth-estimate export --model MODEL --output OUTPUT [OPTIONS]
 
 #### Verified working
 
-`depth-anything-v1/v2/v3`, `depth-pro`, `moge-v1`/`moge-v2-*`, `s2m2-*` — numerically verified to match the PyTorch model. Stereo models export with two inputs, `left` and `right`.
+`depth-anything-v1/v2/v3`, `depth-pro`, `moge-v1`/`moge-v2-*`, `s2m2-*`, `stereovit-*` — numerically verified to match the PyTorch model. Stereo models export with two inputs, `left` and `right`.
 
 #### Not exportable at all
 

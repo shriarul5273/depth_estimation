@@ -298,6 +298,7 @@ trainer.train()
 | `zoedepth` | — | raises `NotImplementedError` | Wraps HF pipeline; no `nn.Module` parameters |
 | `marigold-dc` | — | raises `NotImplementedError` | Wraps diffusers pipeline; not directly trainable |
 | `s2m2-*` (stereo) | Feature matcher (CNN encoder + feature pyramid + transformer) | `ModuleList` of those | Trains on stereo datasets with `DisparityLoss` — see the [stereo guide](stereo.md#fine-tuning) |
+| `stereovit-*` (stereo) | Depth Anything V2 ViT (DINOv2) | `self.net.encoder.vit` | Trains on stereo datasets with `DisparityLoss`; pass the model's `mean`/`std` to the stereo transforms — see the [stereo guide](stereo.md#fine-tuning) |
 
 ---
 
