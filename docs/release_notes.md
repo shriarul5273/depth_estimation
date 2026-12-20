@@ -1,3 +1,72 @@
+# v0.3.0 — 👀 Stereo Depth: S2M2 & StereoViT
+
+This release adds stereo depth estimation. Two new model families, S2M2 and
+StereoViT, take a rectified left/right image pair and predict disparity, with
+metric depth from the camera's focal length and baseline. The library now covers
+**16 model families and 43 variants**.
+
+## ✨ New models
+
+- **S2M2** (`s2m2-s`, `-m`, `-l`, `-xl`): stereo matching (ICCV 2025) that
+  predicts disparity, occlusion and confidence at native resolution. With the
+  same inputs, its outputs are identical to the reference implementation.
+- **StereoViT** (`stereovit-m`, `-l`, `-l-bench`): a plain vision-transformer
+  stereo model (2026) built on a Depth Anything V2 encoder. In float32 its
+  disparity matches the reference implementation to about 0.0002 px on average.
+
+The code and weights of both families are **CC BY-NC 4.0: non-commercial use
+only**.
+
+```python
+from depth_estimation import pipeline
+
+pipe = pipeline("depth-estimation", model="stereovit-l")
+result = pipe(("left.png", "right.png"))
+
+out = pipe.model.infer("left.png", "right.png",
+                       focal_length_px=1000.0, baseline=0.12)
+out["disparity"], out["depth"]
+```
+
+## 👀 Stereo across the library
+
+- **CLI**: `depth-estimate predict left.png --right right.png -m s2m2-l`, or
+  `--stereo-layout sbs|tab` for one file holding both views.
+- **Video**: two synchronized sources, or one side-by-side / top-and-bottom
+  source, in `stream()`, `process_video()` and the CLI.
+- **Evaluation**: `evaluate()` and `compare()` report EPE, bad-1/2/3 and D1 on
+  `middlebury_2014`, `kitti_2015` and your own `stereo_folder` data.
+- **Fine-tuning**: `DepthTrainer` trains stereo models with the new
+  `DisparityLoss` and stereo augmentations.
+- **ONNX export, quantization and profiling** accept stereo models. Exported
+  graphs have two inputs, `left` and `right`.
+
+See the [stereo guide](https://github.com/shriarul5273/depth_estimation/blob/main/docs/stereo.md).
+
+| Middlebury 2014 Q, all pixels | EPE | bad-2 | D1 |
+|---|---|---|---|
+| `s2m2-l` | 0.42 px | 2.5 % | 1.7 % |
+| `stereovit-m` | 0.37 px | 2.1 % | 1.5 % |
+| `stereovit-l` | 0.33 px | 1.9 % | 1.3 % |
+
+## 🐛 Fixes
+
+- `export_onnx()` restores a model's `onnx_compatible_mode` afterwards instead
+  of leaving it set, which also affected MoGe.
+
+## ⚠️ Known issues
+
+- The automatic `middlebury_2014` download currently fails with HTTP 403,
+  because the server rejects Python's default downloader. Until this is fixed,
+  download `MiddEval3-data-Q.zip` and `MiddEval3-GT0-Q.zip` from the
+  [Middlebury site](https://vision.middlebury.edu/stereo/submit3/) with a browser
+  or `curl`, extract both into one folder, and pass it as `dataset_root` (or
+  `root` in `load_dataset`).
+- The stereo transforms default to S2M2's normalisation. When fine-tuning
+  StereoViT, pass `mean=model.config.mean, std=model.config.std`.
+
+---
+
 # v0.2.0 — 🍎 Depth Pro 2, Marigold V2 & Dependency Fixes
 
 This release adds two model families — Apple Depth Pro 2 and Marigold V2 —
