@@ -29,6 +29,8 @@ from .models import omnivggt
 from .models import vggt
 from .models import s2m2
 from .models import stereovit
+from .models import depthart
+from .models import infinidepth
 
 
 def load_dataset(

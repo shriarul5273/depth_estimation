@@ -1,6 +1,6 @@
 # Supported Models
 
-16 model families · 43 variants
+18 model families · 58 variants
 
 **Column key:**
 - **Inference** — `model.predict()` / `pipeline()` / CLI predict
@@ -140,8 +140,58 @@ direct LoRA parameter manipulation.
 | `moge-v2-vitl-normal` | ViT-L | `Ruicheng/moge-2-vitl-normal` | ✅ | ✅ | ❌³ |
 | `moge-v2-vitb-normal` | ViT-B | `Ruicheng/moge-2-vitb-normal` | ✅ | ✅ | ❌³ |
 | `moge-v2-vits-normal` | ViT-S | `Ruicheng/moge-2-vits-normal` | ✅ | ✅ | ❌³ |
+| `moge-v3-vitl` | ViT-L (370M) | `microsoft/moge-3-vitl` | ✅ | ✅ | ❌³ |
+| `moge-v3-vitg` | ViT-G (1.25B) | `microsoft/moge-3-vitg` | ✅ | ✅ | ❌³ |
 
 ³ `forward()` calls `infer()` which includes non-differentiable Gauss-Newton focal/shift recovery.
+
+**MoGe-3** adds a sparse 3D refiner to MoGe-2 (metric depth and normals). The
+refiner is written in plain PyTorch, so FlexGEMM is not needed. The `v3`
+weights are CC BY-NC-SA 4.0 (**non-commercial**).
+
+## DepthART (Relative)
+
+Compact affine-invariant inverse depth (larger values are closer). Images are
+resized to a square. The metric DepthART checkpoints are not included, because
+they need camera intrinsics.
+
+| Variant ID | Encoder | Resolution | Source | Inference | CLI | Trainable |
+|---|---|---|---|:---:|:---:|:---:|
+| `depthart-s`, `-b`, `-l` | TinyViM | 448 | `Fengxue93/DepthART` | ✅ | ✅ | ✅ |
+| `depthart-mnv4s`, `-mnv4m`, `-mnv4m-slim` | MobileNetV4 | 448 | `Fengxue93/DepthART` | ✅ | ✅ | ✅ |
+| any of the above with `-224` | | 224 | `Fengxue93/DepthART` | ✅ | ✅ | ✅ |
+
+The `s`, `b` and `l` encoders use a selective scan, which runs in pure PyTorch
+unless a compiled `selective_scan_cuda` extension is installed.
+
+The `b` and `mnv4m` checkpoints predict values that grow with distance. The
+wrapper mirrors them within each image's range so that every variant agrees.
+
+DepthART's own code is CC BY 4.0. Third-party parts keep their own terms, and
+the checkpoints were trained with supervision from Depth Anything V2-L, whose
+weights are CC BY-NC 4.0. See the
+[upstream notices](https://github.com/xuefeng-cvr/DepthART) before commercial use.
+
+## InfiniDepth (Relative)
+
+RGB-only InfiniDepth: affine-invariant inverse depth that can be queried at any
+resolution. Images are resized to 768×1024.
+
+| Variant ID | Backbone | Source | Inference | CLI | Trainable |
+|---|---|---|:---:|:---:|:---:|
+| `infinidepth` | DINOv3 ViT-L/16 | `ritianyu/InfiniDepth` | ✅ | ✅ | ✅ |
+
+```python
+model = AutoDepthModel.from_pretrained("infinidepth")
+pixels = AutoProcessor.from_pretrained("infinidepth")("photo.jpg")["pixel_values"]
+with torch.no_grad():
+    depth = model(pixels, output_size=(1536, 2048))  # any output resolution
+```
+
+**License:** InfiniDepth uses the Project Registration License. Research,
+education and personal use are free. Any use by a company or other organisation,
+commercial or not, must be
+[registered first](https://github.com/zju3dv/InfiniDepth/blob/main/LICENSE).
 
 ## OmniVGGT (Metric)
 
@@ -268,6 +318,8 @@ in the [stereo guide](stereo.md).
 | **Marigold-DC** | [github.com/prs-eth/Marigold-DC](https://github.com/prs-eth/Marigold-DC) |
 | **Marigold V2** | [github.com/huawei-bayerlab/marigold-v2](https://github.com/huawei-bayerlab/marigold-v2) |
 | **MoGe** | [github.com/microsoft/MoGe](https://github.com/microsoft/MoGe) |
+| **DepthART** | [github.com/xuefeng-cvr/DepthART](https://github.com/xuefeng-cvr/DepthART) |
+| **InfiniDepth** | [github.com/zju3dv/InfiniDepth](https://github.com/zju3dv/InfiniDepth) |
 | **VGGT** | [github.com/facebookresearch/vggt](https://github.com/facebookresearch/vggt) |
 | **OmniVGGT** | [github.com/Livioni/OmniVGGT](https://github.com/Livioni/OmniVGGT) |
 | **S2M2** | [github.com/junhong-3dv/s2m2](https://github.com/junhong-3dv/s2m2) |

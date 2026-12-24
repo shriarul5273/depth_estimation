@@ -1953,7 +1953,16 @@ class _MoGeModelV2(nn.Module):
         if model_kwargs:
             cfg.update(model_kwargs)
         model = cls(**cfg)
-        model.load_state_dict(checkpoint["model"], strict=False)
+        missing, unexpected = model.load_state_dict(
+            checkpoint["model"], strict=False
+        )
+        if missing or unexpected:
+            logger.warning(
+                "%s: %d weights missing and %d unexpected in the checkpoint",
+                pretrained_model_name_or_path,
+                len(missing),
+                len(unexpected),
+            )
         return model
 
     def enable_gradient_checkpointing(self):
@@ -2152,6 +2161,7 @@ class MoGeModel(BaseDepthModel):
 
     - **MoGe-1** (``moge-v1``): relative/affine depth, ViT-L backbone.
     - **MoGe-2** (``moge-v2-*``): metric depth in metres, ViT-S/B/L backbones.
+    - **MoGe-3** (``moge-v3-*``): MoGe-2 plus sparse 3D refinement, ViT-L/G.
       ``*-normal`` variants additionally predict a surface normal map.
 
     Usage::
@@ -2203,6 +2213,10 @@ class MoGeModel(BaseDepthModel):
 
         if config.version == "v1":
             net = _MoGeModelV1.from_pretrained(config.hub_repo_id)
+        elif config.version == "v3":
+            from .modeling_moge_v3 import _MoGeModelV3
+
+            net = _MoGeModelV3.from_pretrained(config.hub_repo_id)
         else:
             net = _MoGeModelV2.from_pretrained(config.hub_repo_id)
 
