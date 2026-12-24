@@ -76,6 +76,13 @@ depth-estimate = "depth_estimation.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# License texts of the vendored ports.
+[tool.setuptools.package-data]
+depth_estimation = [
+    "models/depthart/arch/LICENSE",
+    "models/infinidepth/LICENSE",
+]
+
 [tool.pytest.ini_options]
 markers = [
     "slow: heavy or network-dependent tests, excluded by default (run with -m slow)",

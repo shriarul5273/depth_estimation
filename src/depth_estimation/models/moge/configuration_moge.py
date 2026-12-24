@@ -51,15 +51,33 @@ _MOGE_VARIANT_MAP = {
         "num_heads": 6,
         "num_layers": 12,
     },
+    "moge-v3-vitl": {
+        "backbone": "vitl",
+        "version": "v3",
+        "hub_repo_id": "microsoft/moge-3-vitl",
+        "is_metric": True,
+        "embed_dim": 1024,
+        "num_heads": 16,
+        "num_layers": 24,
+    },
+    "moge-v3-vitg": {
+        "backbone": "vitg",
+        "version": "v3",
+        "hub_repo_id": "microsoft/moge-3-vitg",
+        "is_metric": True,
+        "embed_dim": 1536,
+        "num_heads": 24,
+        "num_layers": 40,
+    },
 }
 
 
 class MoGeConfig(BaseDepthConfig):
     """Configuration for MoGe (Monocular Geometry Estimation).
 
-    Supports both MoGe-1 (relative/affine depth) and MoGe-2 (metric depth,
-    optional normal maps). Weights are loaded from HuggingFace Hub via the
-    ``moge`` package.
+    Supports MoGe-1 (relative/affine depth), MoGe-2 (metric depth, optional
+    normal maps) and MoGe-3 (metric depth and normals with a sparse 3D
+    refiner). Weights are downloaded from HuggingFace Hub.
     """
 
     model_type = "moge"
